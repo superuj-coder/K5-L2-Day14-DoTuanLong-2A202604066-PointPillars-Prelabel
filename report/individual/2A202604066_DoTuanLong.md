@@ -5,8 +5,6 @@
 
 ## 1. Dự đoán trước sweep (bước 5b)
 
-Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (lịch sử commit là bằng chứng thời điểm viết). Không sửa phần này sau khi có kết quả.
-
 - Tham số tôi nghĩ giảm công sửa nhiều nhất: score_thr
 - Vì sao: box thừa nhiều, sót ko đáng kể nên score_thr sẽ là tham số giảm công sửa nhiều nhất, khiến máy cần chắc chắn hơn trong việc đặt box
 
@@ -14,30 +12,33 @@ Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (l
 
 | Cấu hình | Xóa | Thêm | Sửa | Chi phí |
 |---|---:|---:|---:|---:|
-| Gốc | | | | |
-| `best_config.json` | | | | |
+| Gốc (`score_thr=0.1`, `min_points=0`) | 48 | 1 | 3 | 16.9 |
+| `best_config.json` (`score_thr=0.5`, `min_points=10`) | 8 | 10 | 1 | 12.9 |
 
-- Tham số đã đổi trong `best_config.json`: ...
-- Kết quả leave-one-out (dán các dòng `scripts/pp_sweep.py` in ra): ...
-- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: ...
+- Tham số đã đổi trong `best_config.json`: `score_thr` tăng từ `0.1` lên `0.5`; `min_points` tăng từ `0` lên `10`. Các giá trị `min_points=0`, `5`, `10` cho cùng kết quả trên tập A trong sweep, nên `min_points` không làm thay đổi chi phí ở ba frame này.
+- Kết quả leave-one-out (tính từ các chi phí từng frame trong `sweep.csv`; các giá trị `min_points` hòa nhau):
+  - Bỏ `s02f46`: chọn `score_thr=0.5`, `min_points=0` (tương đương `5` hoặc `10`), chi phí trên frame bỏ ra `6.9`; tốt nhất có thể trên frame này là `6.9`.
+  - Bỏ `s04f42`: chọn `score_thr=0.5`, `min_points=0` (tương đương `5` hoặc `10`), chi phí trên frame bỏ ra `2.3`; tốt nhất có thể trên frame này là `2.3`.
+  - Bỏ `s05f31`: chọn `score_thr=0.5`, `min_points=0` (tương đương `5` hoặc `10`), chi phí trên frame bỏ ra `3.7`; tốt nhất có thể trên frame này là `3.7`.
+- Cấu hình có ổn định trên từng frame không? Trong phép leave-one-out này, lựa chọn `score_thr=0.5` lặp lại ở cả ba lượt và đạt chi phí thấp nhất có thể trên từng frame giữ lại nên tôi chọn cấu hình này
 
 ## 3. Trước/sau (bước 8)
 
-![so sánh](../../d14_<ID>/compare/<frame>.jpg)
+![so sánh](../../d14_2A202604066/compare/s02f46.jpg)
 
-- `scripts/pp_compare.py` báo giảm (hoặc tăng) ...% công sửa trên tập A.
-- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: ...
+- So sánh cấu hình gốc với cấu hình đã tune: chi phí giảm từ 16.9 xuống 12.9 (24%). 
+- Dự đoán ở mục 1 đúng, dựa trên cấu hình gốc cần xóa 48 box, thêm 1 box, sửa 3 box; cấu hình đã tune cần xóa 8 box, thêm 10 box, sửa 1 box.
 
 ## 4. Tập B
 
-Số đo từ `scripts/pp_prelabel.py --frames d14_<ID>/frames_B.txt --config d14_<ID>/best_config.json --gt d14_<ID>/ref_B.json`:
-
 | Xóa | Thêm | Sửa | Chi phí |
 |---:|---:|---:|---:|
-| | | | |
+| 43 | 21 | 2 | 34.9 |
 
-- Loại box tốn công sửa nhất ở tập B: ...
+- Phần tốn công theo công thức nhiều nhất là thêm 21 box bị bỏ sót (21 điểm chi phí); 43 box thừa cần xóa đóng góp 12.9 điểm, còn 2 box cần sửa đóng góp 1 điểm. Tổng chi phí là 34.9.
 
 ## 5. Giới hạn
 
-- Nêu ít nhất 2 giới hạn (ví dụ: chỉ 3 frame tune; model KITTI không có Truck/Bus; chi phí là công thức, chưa phải thời gian sửa thật): ...
+- Cấu hình được tune trên 3 frame A nên có thể chưa đại diện cho các tình huống trong 12 frame B hoặc toàn bộ dữ liệu.
+- Model được huấn luyện trên KITTI với 3 lớp chính; Truck và Bus được suy ra bằng quy tắc kích thước, nên việc phân lớp hai loại này có thể chưa chính xác.
+- Chi phí sửa là điểm tính theo công thức xóa/thêm/sửa hộp và chỉ xét vật trong phạm vi 50 m; con số này không phải thời gian làm nhãn thực tế.
